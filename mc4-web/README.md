@@ -137,9 +137,13 @@ mc4-web/
 - Static web parsing cannot reliably handle JavaScript-only or bot-protected pages.
 - Difficult semantic and multi-hop questions may fail or abstain; the small model trades capacity for deployment efficiency.
 - The default cooperative request budget is 24 seconds; adverse network conditions can exceed it.
-- Private network URLs are blocked by default, but DNS rebinding is not comprehensively prevented. `WEB_ALLOW_PRIVATE=1` is intended only for trusted, isolated testing or an approved internal harness.
+- Private network URLs are blocked by default outside the official CLI. In official grading mode, the explicitly supplied HTTP(S) origin can be an internal fixture server; other private origins and link-local addresses remain blocked. DNS rebinding is not comprehensively prevented. Use in an isolated evaluator, not as an unrestricted public browsing service.
 - Source-page content is untrusted; no hidden benchmark results are claimed. The exact corrected container still needs runtime GPU validation.
 
 ## 🤝 Credits
 
 Developed by Knight Eterniti (Elijah Adeniji) for the AMD AI League. ChatGPT was used as a planning, implementation and debugging tool. The human participant owns and controls the project, reviews the results, and performs commits and submission.
+
+### V3 network compatibility
+
+V3 tests the official CLI without the private-network override, restricts private navigation to the grader-supplied origin, and adds a CPU fixture smoke check at Docker build time. The cause of the earlier 0/10 has not been confirmed by grader logs.

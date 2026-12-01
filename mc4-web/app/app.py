@@ -2,7 +2,7 @@
 """Match 4 CLI, compatible with prior League entry-point conventions."""
 import argparse,json,os,re,socket,sys,time,tempfile,subprocess
 from pathlib import Path
-from retrieval import URL_RE, local_pages, discover, solve, empty
+from retrieval import URL_RE, local_pages, discover, solve, empty, origin
 SOCK=os.getenv('WEB_SOCKET','/tmp/knight-web.sock')
 DEFAULT_CORPUS=os.getenv('WEB_CORPUS','/app/corpus')
 INDEX_STATE=Path(os.getenv('WEB_INDEX_STATE','/tmp/knight-web-corpus.json'))
@@ -68,12 +68,14 @@ def run(item,args):
     if not pages and not args.offline:
         # Reserve inference time when the model is ready.
         browse_end=min(deadline-2,time.monotonic()+(10 if os.path.exists(SOCK) else 18))
-        pages=discover(question,urls,browse_end)
+        # Only the explicit harness URL is authorized as a private origin.
+        trusted={origin(u) for u in (args.url or []) if u.startswith(('http://','https://'))} if getattr(args,'official',False) else set()
+        pages=discover(question,urls,browse_end,trusted)
     return solve(question,pages,None if args.no_model else ask_model,deadline)
 
 def main():
     official=any(a=='--find-id' or a.startswith('--find-id=') for a in sys.argv[1:])
-    p=argparse.ArgumentParser(); p.add_argument('--query','--question','--request','--description',dest='question'); p.add_argument('--query-id','--query_id','--qid','--id','--question-id','--find-id',dest='qid'); p.add_argument('--url','--start-url','--website',action='append'); p.add_argument('--corpus','--corpus-path'); p.add_argument('--index',nargs='?',const=DEFAULT_CORPUS); p.add_argument('--input','--query-file','--input-file','--questions',dest='input'); p.add_argument('--output-dir','--output_dir',default=os.getenv('WEB_OUTPUT','/app/output')); p.add_argument('--offline',action='store_true'); p.add_argument('--no-model',action='store_true'); p.add_argument('positional',nargs='*'); args=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--query','--question','--request','--description',dest='question'); p.add_argument('--query-id','--query_id','--qid','--id','--question-id','--find-id',dest='qid'); p.add_argument('--url','--start-url','--website',action='append'); p.add_argument('--corpus','--corpus-path'); p.add_argument('--index',nargs='?',const=DEFAULT_CORPUS); p.add_argument('--input','--query-file','--input-file','--questions',dest='input'); p.add_argument('--output-dir','--output_dir',default=os.getenv('WEB_OUTPUT','/app/output')); p.add_argument('--offline',action='store_true'); p.add_argument('--no-model',action='store_true'); p.add_argument('positional',nargs='*'); args=p.parse_args(); args.official=official
     if args.index:
         INDEX_STATE.parent.mkdir(parents=True,exist_ok=True); INDEX_STATE.write_text(json.dumps({'corpus':str(Path(args.index).resolve())})); print(json.dumps({'indexed':str(Path(args.index).resolve())}))
         if not (args.question or args.input or args.positional): return

@@ -17,7 +17,7 @@ class ContractTests(unittest.TestCase):
             thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
             try:
                 base=f'http://127.0.0.1:{server.server_port}'
-                env=dict(os.environ,WEB_ALLOW_PRIVATE='1',WEB_OUTPUT=str(out),WEB_EXTENDED_OUTPUT='1',WEB_SOCKET=str(root/'unused.sock'),WEB_MODEL=str(root/'no-model'),WEB_INDEX_STATE=str(root/'unused.json'),WEB_CORPUS=str(root/'missing'))
+                env=dict(os.environ,WEB_ALLOW_PRIVATE='0',WEB_OUTPUT=str(out),WEB_EXTENDED_OUTPUT='1',WEB_SOCKET=str(root/'unused.sock'),WEB_MODEL=str(root/'no-model'),WEB_INDEX_STATE=str(root/'unused.json'),WEB_CORPUS=str(root/'missing'))
                 for ident,question,expected in [('find_03','What is the support email?',{'answer':'help@example.org','source_urls':[base+'/support.html']}),('find_04','What is the warranty period?',{'answer':'','source_urls':[]})]:
                     subprocess.run([sys.executable,str(APP),'--find-id',ident,'--description',question,'--url',base+'/index.html'],env=env,check=True,capture_output=True,timeout=30)
                     self.assertEqual(json.loads((out/(ident+'_output.json')).read_text()),expected)

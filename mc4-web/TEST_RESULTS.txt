@@ -1,4 +1,8 @@
+V3 local regression tests (not official grading)
 test_official_cli (test_contract.ContractTests.test_official_cli) ... ok
+test_explicit_origin_only (test_internal_origin.InternalOriginTests.test_explicit_origin_only) ... ok
+test_metadata_not_allowed (test_internal_origin.InternalOriginTests.test_metadata_not_allowed) ... ok
+test_private_dns_fixture (test_internal_origin.InternalOriginTests.test_private_dns_fixture) ... ok
 test_cheapest (test_retrieval.RetrievalTests.test_cheapest) ... ok
 test_cli (test_retrieval.RetrievalTests.test_cli) ... ok
 test_conflict (test_retrieval.RetrievalTests.test_conflict) ... ok
@@ -23,8 +27,6 @@ test_unrelated (test_retrieval.RetrievalTests.test_unrelated) ... ok
 test_version (test_retrieval.RetrievalTests.test_version) ... ok
 
 ----------------------------------------------------------------------
-Ran 23 tests in 3.439s
+Ran 26 tests in 4.376s
 
 OK
-
-Official CLI contract tested with a synthetic local HTTP site, both answer and abstention. No GPU or Docker execution of this revision.

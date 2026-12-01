@@ -11,4 +11,6 @@ ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 COPY app/ /app/
 COPY tools/selfcheck.py /app/selfcheck.py
 RUN mkdir -p /app/output
+COPY tools/container_contract_check.py /tmp/container_contract_check.py
+RUN python3 /tmp/container_contract_check.py && rm /tmp/container_contract_check.py
 CMD ["sh","-c","while true; do python3 /app/server.py; echo '[mc4] server exited'; sleep 2; done"]

@@ -80,23 +80,35 @@ def parse_html(html,source):
     if not blocks: add(soup.get_text(' ',strip=True))
     return Page(source,blocks[:1200],links[:300])
 
-def public_url(url):
+def origin(url):
+    p=urlsplit(url)
+    return (p.scheme,p.hostname,p.port or (443 if p.scheme=='https' else 80))
+
+def public_url(url, trusted_origins=()):
     p=urlsplit(url)
     if p.scheme not in ('http','https') or not p.hostname or p.username or p.password: return False
     if os.getenv('WEB_ALLOW_PRIVATE')=='1': return True
     try:
         ips=socket.getaddrinfo(p.hostname,p.port or (443 if p.scheme=='https' else 80),type=socket.SOCK_STREAM)
-        return bool(ips) and all(ipaddress.ip_address(x[4][0]).is_global for x in ips)
+        addresses=[ipaddress.ip_address(x[4][0]) for x in ips]
+        if not addresses: return False
+        if all(a.is_global for a in addresses): return True
+        # The evaluator's explicit task URL can name an internal fixture server.
+        # Only that exact origin is trusted, never arbitrary discovered origins.
+        # Reject link-local/metadata, unspecified and multicast addresses even here.
+        if origin(url) not in trusted_origins: return False
+        if p.hostname.lower().rstrip('.') in {'metadata','metadata.google.internal','instance-data'}: return False
+        return all((a.is_private or a.is_loopback) and not (a.is_link_local or a.is_unspecified or a.is_multicast or a.is_reserved) for a in addresses)
     except (OSError,ValueError): return False
 
 def canonical(url):
     p=urlsplit(url); return urlunsplit((p.scheme,p.netloc,p.path or '/',p.query,''))
 
-def fetch(url,deadline):
+def fetch(url,deadline,trusted_origins=()):
     session=requests.Session(); session.trust_env=False
     try:
         for _ in range(5):
-            if time.monotonic()>=deadline or not public_url(url): return None
+            if time.monotonic()>=deadline or not public_url(url,trusted_origins): return None
             rem=max(.2,min(4,deadline-time.monotonic()))
             with session.get(url,headers={'User-Agent':'KnightEterniti/1.0 (evidence retrieval)'},timeout=(rem,rem),allow_redirects=False,stream=True) as r:
                 if r.is_redirect: url=urljoin(url,r.headers['Location']); continue
@@ -125,7 +137,7 @@ def local_pages(root,deadline):
         except (OSError,ValueError): continue
     return pages
 
-def discover(question,urls,deadline):
+def discover(question,urls,deadline,trusted_origins=()):
     # Search only when no explicit URL exists. Results are links, never evidence.
     if not urls and os.getenv('WEB_SEARCH','1')=='1':
         p=fetch('https://www.google.com/search?q='+requests.utils.quote(question),min(deadline,time.monotonic()+4))
@@ -141,7 +153,7 @@ def discover(question,urls,deadline):
     while queue and len(seen)<12 and time.monotonic()<deadline:
         queue.sort(reverse=True); _,u,depth=queue.pop(0)
         if u in seen: continue
-        seen.add(u); page=fetch(u,deadline)
+        seen.add(u); page=fetch(u,deadline,trusted_origins)
         if page is None: continue
         pages.append(page)
         if depth>=2: continue
