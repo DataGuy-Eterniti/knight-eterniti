@@ -32,12 +32,12 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/setup-buildx-action@v3
-      - name: Build and publish lightweight candidate (GPU unvalidated)
+      - name: Build and publish official-contract candidate (GPU unvalidated)
         uses: docker/build-push-action@v6
         with:
           context: mc4-web
           file: mc4-web/Dockerfile.fast
           platforms: linux/amd64
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/knight-eterniti-mc4:fast-unvalidated
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/knight-eterniti-mc4:v2-contract
           provenance: false

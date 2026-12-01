@@ -7,8 +7,14 @@ SOCK=os.getenv('WEB_SOCKET','/tmp/knight-web.sock')
 DEFAULT_CORPUS=os.getenv('WEB_CORPUS','/app/corpus')
 INDEX_STATE=Path(os.getenv('WEB_INDEX_STATE','/tmp/knight-web-corpus.json'))
 
+_child=None
+
 def ask_model(question,blocks,deadline):
-    if not hasattr(socket,'AF_UNIX') or not os.path.exists(SOCK): raise RuntimeError('resident model unavailable')
+    if not hasattr(socket,'AF_UNIX'): raise RuntimeError('resident model unavailable')
+    if _child is not None:
+        end=min(deadline-2 if deadline else time.monotonic()+8,time.monotonic()+8)
+        while not os.path.exists(SOCK) and _child.poll() is None and time.monotonic()<end: time.sleep(.1)
+    if not os.path.exists(SOCK): raise RuntimeError('resident model unavailable')
     timeout=min(12,max(.2,deadline-time.monotonic())) if deadline else 12
     req={'question':question,'blocks':[{'source':b.source,'title':b.title,'heading':b.heading,'text':b.text} for b in blocks]}
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as s:
@@ -33,12 +39,15 @@ def records(path):
         if isinstance(item,str): item={'question':item}
         if isinstance(item,dict): yield str(get(item,'query_id','id','qid','question_id',default=stem if len(data)==1 else f'{stem}_{i}')),item
 
-def write(outdir,qid,result):
+def write(outdir,qid,result,official=False):
     safe=re.sub(r'[^\w.-]+','_',qid).strip('._') or 'query'; out=Path(outdir); out.mkdir(parents=True,exist_ok=True)
     path=out/f'{safe}_output.json'
     # Only the established fields by default; optional extended diagnostics.
     payload={k:result[k] for k in ('answer','citations','confidence')}
-    if os.getenv('WEB_EXTENDED_OUTPUT')=='1': payload.update(evidence=result.get('evidence',[]),source_url=next(iter(result['citations']),''))
+    if official:
+        sources=list(dict.fromkeys(u for u in result['citations'] if isinstance(u,str) and u.startswith(('http://','https://'))))
+        payload={'answer':result['answer'],'source_urls':sources} if result['answer'] and sources else {'answer':'','source_urls':[]}
+    elif os.getenv('WEB_EXTENDED_OUTPUT')=='1': payload.update(evidence=result.get('evidence',[]),source_url=next(iter(result['citations']),''))
     with tempfile.NamedTemporaryFile('w',dir=out,delete=False,encoding='utf-8') as f:
         json.dump(payload,f,ensure_ascii=False); tmp=f.name
     os.replace(tmp,path); print(json.dumps(payload,ensure_ascii=False)); return payload
@@ -63,14 +72,28 @@ def run(item,args):
     return solve(question,pages,None if args.no_model else ask_model,deadline)
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--query','--question','--request',dest='question'); p.add_argument('--query-id','--query_id','--qid','--id','--question-id',dest='qid'); p.add_argument('--url','--start-url','--website',action='append'); p.add_argument('--corpus','--corpus-path'); p.add_argument('--index',nargs='?',const=DEFAULT_CORPUS); p.add_argument('--input','--query-file','--input-file','--questions',dest='input'); p.add_argument('--output-dir','--output_dir',default=os.getenv('WEB_OUTPUT','/app/output')); p.add_argument('--offline',action='store_true'); p.add_argument('--no-model',action='store_true'); p.add_argument('positional',nargs='*'); args=p.parse_args()
+    official=any(a=='--find-id' or a.startswith('--find-id=') for a in sys.argv[1:])
+    p=argparse.ArgumentParser(); p.add_argument('--query','--question','--request','--description',dest='question'); p.add_argument('--query-id','--query_id','--qid','--id','--question-id','--find-id',dest='qid'); p.add_argument('--url','--start-url','--website',action='append'); p.add_argument('--corpus','--corpus-path'); p.add_argument('--index',nargs='?',const=DEFAULT_CORPUS); p.add_argument('--input','--query-file','--input-file','--questions',dest='input'); p.add_argument('--output-dir','--output_dir',default=os.getenv('WEB_OUTPUT','/app/output')); p.add_argument('--offline',action='store_true'); p.add_argument('--no-model',action='store_true'); p.add_argument('positional',nargs='*'); args=p.parse_args()
     if args.index:
         INDEX_STATE.parent.mkdir(parents=True,exist_ok=True); INDEX_STATE.write_text(json.dumps({'corpus':str(Path(args.index).resolve())})); print(json.dumps({'indexed':str(Path(args.index).resolve())}))
         if not (args.question or args.input or args.positional): return
     items=list(records(args.input)) if args.input else [(args.qid or 'query',{'question':args.question or ' '.join(args.positional)})]
     if args.qid and len(items)==1: items=[(args.qid,items[0][1])]
-    for qid,item in items:
-        try: result=run(item,args)
-        except Exception as e: print(f'[mc4] {type(e).__name__}: {e}',file=sys.stderr); result=empty()
-        write(args.output_dir,qid,result)
+    global _child
+    if official and not args.no_model and not os.path.exists(SOCK) and Path(os.getenv('WEB_MODEL','/models/qwen3-4b')).is_dir():
+        try:
+            _child=subprocess.Popen([sys.executable,str(Path(__file__).with_name('server.py'))],stdin=subprocess.DEVNULL,stdout=sys.stderr,stderr=sys.stderr)
+        except OSError as e: print(f'[mc4] model startup: {e}',file=sys.stderr)
+    try:
+        for qid,item in items:
+            try: result=run(item,args)
+            except Exception as e: print(f'[mc4] {type(e).__name__}: {e}',file=sys.stderr); result=empty()
+            write(args.output_dir,qid,result,official=official)
+    finally:
+        if _child is not None and _child.poll() is None:
+            _child.terminate()
+            try: _child.wait(timeout=2)
+            except subprocess.TimeoutExpired: _child.kill(); _child.wait()
+            try: os.unlink(SOCK)
+            except OSError: pass
 if __name__=='__main__': main()
