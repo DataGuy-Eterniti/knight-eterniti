@@ -1,0 +1,6 @@
+# Preserve ROCm torch from base. No CUDA wheel dependencies.
+transformers>=4.57,<5
+huggingface_hub>=0.34,<2
+safetensors
+requests>=2.32,<3
+beautifulsoup4>=4.12,<5

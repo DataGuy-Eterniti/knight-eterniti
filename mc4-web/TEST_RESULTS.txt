@@ -1,0 +1,27 @@
+test_cheapest (test_retrieval.RetrievalTests.test_cheapest) ... ok
+test_cli (test_retrieval.RetrievalTests.test_cli) ... ok
+test_conflict (test_retrieval.RetrievalTests.test_conflict) ... ok
+test_date (test_retrieval.RetrievalTests.test_date) ... ok
+test_definition_list (test_retrieval.RetrievalTests.test_definition_list) ... ok
+test_duration (test_retrieval.RetrievalTests.test_duration) ... ok
+test_email (test_retrieval.RetrievalTests.test_email) ... ok
+test_hidden (test_retrieval.RetrievalTests.test_hidden) ... ok
+test_missing (test_retrieval.RetrievalTests.test_missing) ... ok
+test_model_hallucination (test_retrieval.RetrievalTests.test_model_hallucination) ... ok
+test_model_multihop (test_retrieval.RetrievalTests.test_model_multihop) ... ok
+test_model_refusal (test_retrieval.RetrievalTests.test_model_refusal) ... ok
+test_model_valid (test_retrieval.RetrievalTests.test_model_valid) ... ok
+test_name (test_retrieval.RetrievalTests.test_name) ... ok
+test_navigation (test_retrieval.RetrievalTests.test_navigation) ... ok
+test_phone (test_retrieval.RetrievalTests.test_phone) ... ok
+test_price (test_retrieval.RetrievalTests.test_price) ... ok
+test_private_blocked (test_retrieval.RetrievalTests.test_private_blocked) ... ok
+test_structured (test_retrieval.RetrievalTests.test_structured) ... ok
+test_table (test_retrieval.RetrievalTests.test_table) ... ok
+test_unrelated (test_retrieval.RetrievalTests.test_unrelated) ... ok
+test_version (test_retrieval.RetrievalTests.test_version) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 1.813s
+
+OK
