@@ -7,6 +7,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/knight-eterniti-mc4:v4-grader
     steps:
       - uses: actions/checkout@v4
       - name: Confirm credentials configured
@@ -27,17 +29,36 @@ jobs:
           /tmp/mc4-tests/bin/pip install -r mc4-web/requirements-local.txt
           cd mc4-web
           /tmp/mc4-tests/bin/python -m unittest discover -s tests -v
+      - name: Build candidate into local Docker engine (no publication)
+        run: |
+          docker build --platform linux/amd64 -f mc4-web/Dockerfile.fast -t "$IMAGE" mc4-web
+          docker image inspect "$IMAGE" --format 'ID={{.Id}} architecture={{.Architecture}} entrypoint={{json .Config.Entrypoint}}'
+          df -h /
+      - name: Gate release with ten fresh grader-style containers
+        run: python3 mc4-web/tools/runtime_release_check.py "$IMAGE" --report runtime-release-results.json
+      - name: Save runtime test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mc4-v4-runtime-report
+          path: runtime-release-results.json
+          if-no-files-found: warn
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/setup-buildx-action@v3
-      - name: Build and publish network-compatible candidate (GPU unvalidated)
-        uses: docker/build-push-action@v6
-        with:
-          context: mc4-web
-          file: mc4-web/Dockerfile.fast
-          platforms: linux/amd64
-          push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/knight-eterniti-mc4:v3-network
-          provenance: false
+      - name: Publish tested candidate
+        run: docker push "$IMAGE"
+      - name: Verify anonymous registry access and published digest
+        run: |
+          set -euo pipefail
+          digest_ref=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
+          test -n "$digest_ref"
+          docker logout >/dev/null
+          anon=$(mktemp -d)
+          trap 'rm -rf "$anon"' EXIT
+          docker --config "$anon" manifest inspect "$IMAGE" > "$anon/tag.json"
+          docker --config "$anon" manifest inspect "$digest_ref" > "$anon/digest.json"
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))==json.load(open(sys.argv[2])), "tag/digest manifest mismatch"' "$anon/tag.json" "$anon/digest.json"
+          echo "PUBLIC MANIFEST CHECK PASS"
+          echo "Published digest: ${digest_ref##*@}"

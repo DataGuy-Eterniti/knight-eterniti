@@ -1,0 +1,168 @@
+{
+  "scope": "Host subprocess, exact grader command, /app/output, cwd=/tmp, conflicting WEB_OUTPUT; not Docker or GPU",
+  "cases": [
+    {
+      "id": "find_01",
+      "passed": true,
+      "seconds": 1.053,
+      "expected": {
+        "answer": "help@example.org",
+        "source_urls": [
+          "http://127.0.0.1:43483/support.html"
+        ]
+      },
+      "actual": {
+        "answer": "help@example.org",
+        "source_urls": [
+          "http://127.0.0.1:43483/support.html"
+        ]
+      }
+    },
+    {
+      "id": "find_02",
+      "passed": true,
+      "seconds": 0.867,
+      "expected": {
+        "answer": "+1 415 555 0123",
+        "source_urls": [
+          "http://127.0.0.1:43483/support.html"
+        ]
+      },
+      "actual": {
+        "answer": "+1 415 555 0123",
+        "source_urls": [
+          "http://127.0.0.1:43483/support.html"
+        ]
+      }
+    },
+    {
+      "id": "find_03",
+      "passed": true,
+      "seconds": 0.835,
+      "expected": {
+        "answer": "$29",
+        "source_urls": [
+          "http://127.0.0.1:43483/pricing.html"
+        ]
+      },
+      "actual": {
+        "answer": "$29",
+        "source_urls": [
+          "http://127.0.0.1:43483/pricing.html"
+        ]
+      }
+    },
+    {
+      "id": "find_04",
+      "passed": true,
+      "seconds": 0.768,
+      "expected": {
+        "answer": "v3.8.2",
+        "source_urls": [
+          "http://127.0.0.1:43483/release.html"
+        ]
+      },
+      "actual": {
+        "answer": "v3.8.2",
+        "source_urls": [
+          "http://127.0.0.1:43483/release.html"
+        ]
+      }
+    },
+    {
+      "id": "find_05",
+      "passed": true,
+      "seconds": 0.875,
+      "expected": {
+        "answer": "Ada Example",
+        "source_urls": [
+          "http://127.0.0.1:43483/about.html"
+        ]
+      },
+      "actual": {
+        "answer": "Ada Example",
+        "source_urls": [
+          "http://127.0.0.1:43483/about.html"
+        ]
+      }
+    },
+    {
+      "id": "find_06",
+      "passed": true,
+      "seconds": 0.831,
+      "expected": {
+        "answer": "2 years",
+        "source_urls": [
+          "http://127.0.0.1:43483/terms.html"
+        ]
+      },
+      "actual": {
+        "answer": "2 years",
+        "source_urls": [
+          "http://127.0.0.1:43483/terms.html"
+        ]
+      }
+    },
+    {
+      "id": "find_07",
+      "passed": true,
+      "seconds": 0.834,
+      "expected": {
+        "answer": "30 days",
+        "source_urls": [
+          "http://127.0.0.1:43483/terms.html"
+        ]
+      },
+      "actual": {
+        "answer": "30 days",
+        "source_urls": [
+          "http://127.0.0.1:43483/terms.html"
+        ]
+      }
+    },
+    {
+      "id": "find_08",
+      "passed": true,
+      "seconds": 0.857,
+      "expected": {
+        "answer": "December 1, 2026",
+        "source_urls": [
+          "http://127.0.0.1:43483/events.html"
+        ]
+      },
+      "actual": {
+        "answer": "December 1, 2026",
+        "source_urls": [
+          "http://127.0.0.1:43483/events.html"
+        ]
+      }
+    },
+    {
+      "id": "find_09",
+      "passed": true,
+      "seconds": 0.802,
+      "expected": {
+        "answer": "",
+        "source_urls": []
+      },
+      "actual": {
+        "answer": "",
+        "source_urls": []
+      }
+    },
+    {
+      "id": "find_10",
+      "passed": true,
+      "seconds": 0.963,
+      "expected": {
+        "answer": "",
+        "source_urls": []
+      },
+      "actual": {
+        "answer": "",
+        "source_urls": []
+      }
+    }
+  ],
+  "dependency_failure_fallback": true
+}
