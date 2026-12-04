@@ -32,7 +32,7 @@ jobs:
       - name: Build candidate into local Docker engine (no publication)
         run: |
           docker build --platform linux/amd64 -f mc4-web/Dockerfile.fast -t "$IMAGE" mc4-web
-          docker image inspect "$IMAGE" --format 'ID={{.Id}} architecture={{.Architecture}} entrypoint={{json .Config.Entrypoint}}'
+          docker image inspect "$IMAGE" --format 'ID={{.Id}} architecture={{.Architecture}}'
           df -h /
       - name: Gate release with ten fresh grader-style containers
         run: python3 mc4-web/tools/runtime_release_check.py "$IMAGE" --report runtime-release-results.json
